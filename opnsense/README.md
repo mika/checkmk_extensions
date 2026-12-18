@@ -20,6 +20,7 @@ produces the following services:
 | `opnsense_wireguard`| One service per WireGuard peer (latest handshake age, traffic) |
 | `opnsense_dhcp`     | One service per DHCPv4 pool (Kea and/or Dnsmasq lease usage) |
 | `opnsense_audit`    | Known vulnerabilities in installed packages (`pkg audit`) |
+| `opnsense_license`  | Business Edition license expiry (no service on Community Edition) |
 
 All metrics reuse Checkmk's canonical names (`load1/5/15`, `mem_used`,
 `swap_used`, `fs_used_percent`, `uptime`, `temp`), so the builtin graphs,
@@ -250,7 +251,7 @@ there.
 
 | OPNsense privilege | Covers API pattern        | Used for                                    |
 |--------------------|---------------------------|---------------------------------------------|
-| **System: Firmware** | `api/core/firmware/*`     | `core/firmware/status` — firmware/update status; `core/firmware/audit` + `…/upgradestatus` — package audit |
+| **System: Firmware** | `api/core/firmware/*`     | `core/firmware/status` — firmware/update status; `core/firmware/audit` + `…/upgradestatus` — package audit; `core/firmware/info` — Business Edition license end date |
 | **Status: Services** | `api/core/service/*`      | `core/service/search` — per-daemon service discovery |
 | **System: Status**   | `api/core/system/status*`, `api/core/system/dismiss_status` | `core/system/status` — overall system status |
 | **Lobby: Dashboard** | `api/diagnostics/system/*` (dashboard set) | `diagnostics/system/system_time`, `…/system_resources`, `…/system_disk`, `…/system_swap`, `…/system_temperature` — uptime, load, memory, swap, disk, temperature |

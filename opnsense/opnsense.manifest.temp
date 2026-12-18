@@ -8,10 +8,11 @@
                 'Additionally gateway status (dpinger RTT/loss), WireGuard '
                 'peers (handshake age, traffic), Kea/Dnsmasq DHCPv4 pool '
                 'usage, temperature sensors and a throttled package '
-                'vulnerability audit (pkg audit) with visible result age. All '
-                'disks reported by os-smart are collected; unwanted ones can '
-                'be excluded via a Checkmk disabled-services rule. '
-                'Configurable HTTPS port (default 8443) and optional TLS '
+                'vulnerability audit (pkg audit) with visible result age, and '
+                'the Business Edition license expiry date with configurable '
+                'warning levels. All disks reported by os-smart are collected; '
+                'unwanted ones can be excluded via a Checkmk disabled-services '
+                'rule. Configurable HTTPS port (default 8443) and optional TLS '
                 'certificate check bypass for self-signed certificates.',
  'download_url': 'https://github.com/Gulaschcowboy/checkmk_extensions',
  'files': {'cmk_addons_plugins': ['opnsense/agent_based/opnsense_audit.py',
@@ -19,6 +20,7 @@
                                   'opnsense/agent_based/opnsense_disk.py',
                                   'opnsense/agent_based/opnsense_firmware.py',
                                   'opnsense/agent_based/opnsense_gateways.py',
+                                  'opnsense/agent_based/opnsense_license.py',
                                   'opnsense/agent_based/opnsense_services.py',
                                   'opnsense/agent_based/opnsense_smart.py',
                                   'opnsense/agent_based/opnsense_system.py',
@@ -28,6 +30,7 @@
                                   'opnsense/checkman/opnsense_disk',
                                   'opnsense/checkman/opnsense_firmware',
                                   'opnsense/checkman/opnsense_gateways',
+                                  'opnsense/checkman/opnsense_license',
                                   'opnsense/checkman/opnsense_memory',
                                   'opnsense/checkman/opnsense_services',
                                   'opnsense/checkman/opnsense_smart',

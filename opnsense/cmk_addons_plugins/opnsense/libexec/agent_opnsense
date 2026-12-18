@@ -375,6 +375,51 @@ def collect_firmware(client, hostname, interval_min, audit_running):
     return firmware
 
 
+# --- Business Edition license ----------------------------------------------
+# core/firmware/info also lists all packages and plugins, and the license
+# date rarely changes: read it at most every LICENSE_REFRESH_S.
+LICENSE_REFRESH_S = 6 * 3600
+LICENSE_RETRY_S = 900
+
+
+def _product_license(data):
+    """Return (product_id, product_license) from firmware status or info."""
+    if not isinstance(data, dict):
+        return None, None
+    for product in (data.get("product"), data):
+        if isinstance(product, dict) and "product_license" in product:
+            return product.get("product_id"), product.get("product_license")
+    return None, None
+
+
+def collect_license(client, hostname, firmware):
+    """Business Edition license (product_license.valid_to), cached."""
+    product_id, lic = _product_license(firmware)
+    if lic is not None:
+        return {"product_id": product_id, "license": lic,
+                "fetched": time.time()}
+    path = _cache_path(hostname, "license")
+    cache = _load_json(path)
+    now = time.time()
+    wait = LICENSE_RETRY_S if cache.get("error") else LICENSE_REFRESH_S
+    if now - cache.get("last_try", 0) >= wait:
+        cache["last_try"] = now  # also on errors: do not hammer the API
+        info = _try(client, "core/firmware/info")
+        if "_error" in info:
+            cache["error"] = info["_error"]
+        else:
+            product_id, lic = _product_license(info)
+            cache.pop("error", None)
+            cache["product_id"] = product_id
+            cache["license"] = lic
+            cache["fetched"] = now
+        _save_json(path, cache)
+    out = {k: cache[k] for k in ("product_id", "license", "fetched", "error")
+           if k in cache}
+    out["refresh"] = LICENSE_REFRESH_S
+    return out
+
+
 def collect_audit(client, hostname, interval_min, wait_s=30):
     """Run "pkg audit" on the firewall at most every interval_min minutes.
 
@@ -441,6 +486,13 @@ def main(argv=None):
     except OSError as exc:
         firmware = {"_error": "cache: %s" % exc}
     emit("opnsense_firmware", firmware)
+
+    # --- Business Edition license (core/firmware/info, cached) ---
+    try:
+        emit("opnsense_license",
+             collect_license(client, args.hostname, firmware))
+    except OSError as exc:
+        emit("opnsense_license", {"error": "cache: %s" % exc})
 
     # --- Services (per-service discovery) ---
     services = {}

@@ -304,3 +304,33 @@ rule_spec_opnsense_audit = CheckParameters(
     parameter_form=_audit_form,
     condition=HostCondition(),
 )
+
+
+# --- Business Edition license ---------------------------------------------
+def _license_form():
+    return Dictionary(
+        elements={
+            "levels_remaining": DictElement(
+                required=False,
+                parameter_form=SimpleLevels(
+                    title=Title("Minimum remaining license time"),
+                    help_text=Help("Warn before the OPNsense Business Edition "
+                                   "license expires. An expired license is "
+                                   "always CRIT."),
+                    level_direction=LevelDirection.LOWER,
+                    form_spec_template=TimeSpan(
+                        displayed_magnitudes=[TimeMagnitude.DAY]),
+                    prefill_fixed_levels=DefaultValue((30 * 86400.0, 14 * 86400.0)),
+                ),
+            ),
+        }
+    )
+
+
+rule_spec_opnsense_license = CheckParameters(
+    name="opnsense_license",
+    title=Title("OPNsense Business Edition license"),
+    topic=Topic.NETWORKING,
+    parameter_form=_license_form,
+    condition=HostCondition(),
+)
