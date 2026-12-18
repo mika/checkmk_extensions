@@ -11,11 +11,14 @@ description:
  {agent_opnsense} from the {/api/core/system/status} and
  {/api/diagnostics/system/systemTime} REST API endpoints.
 
- The service turns {WARN} or {CRIT} when OPNsense reports a subsystem
- notification with a corresponding severity (for example a pending
- configuration change or a security notice). Uptime and load are reported for
- informational purposes and as metrics; they do not by themselves change the
- service state.
+ The service reports the subsystem notifications that OPNsense shows in its
+ system status (e.g. crash reports, low disk space, firewall problems). An
+ OPNsense {ERROR} makes the service {CRIT}, a {WARNING} makes it {WARN};
+ a {NOTICE} only appears in the details and keeps the service {OK}.
+ OPNsense only returns notifications whose GUI page the API user may open,
+ e.g. crash reports need the privilege {System: Crash Reporter}.
+ Uptime and load are reported for informational purposes and as metrics;
+ they do not by themselves change the service state.
 
  There are no configurable parameters for this check.
 

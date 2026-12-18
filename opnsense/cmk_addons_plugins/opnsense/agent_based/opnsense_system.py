@@ -47,6 +47,57 @@ def _uptime_seconds(uptime_str):
 # --------------------------------------------------------------------------
 # System status + uptime + load
 # --------------------------------------------------------------------------
+# OPNsense SystemStatusCode: lower is worse; OK entries are not returned.
+_STATUS_CODES = {"ERROR": -1, "WARNING": 0, "NOTICE": 1, "OK": 2}
+_STATUS_STATES = {-1: State.CRIT, 0: State.WARN, 1: State.OK}
+
+
+def _status_code(sub):
+    # OPNsense sends statusCode (int) and status (name), see
+    # SystemController::statusAction. The fallbacks to status (int or name)
+    # are defensive only; no release sending just those is known.
+    for key in ("statusCode", "status"):
+        code = sub.get(key)
+        if isinstance(code, int) and not isinstance(code, bool):
+            return code
+    return _STATUS_CODES.get(str(sub.get("status", "")).upper(), 2)
+
+
+def _subsystem_results(status):
+    """Subsystem notifications of core/system/status.
+
+    The entries are a top-level "subsystems" dict (keyed by status class);
+    "metadata.subsystems" is always empty.
+    """
+    subsystems = status.get("subsystems") or {}
+    if isinstance(subsystems, dict):
+        subsystems = list(subsystems.values())
+    entries = []
+    for sub in subsystems:
+        if not isinstance(sub, dict):
+            continue
+        code = _status_code(sub)
+        if code >= 2:
+            continue
+        msg = re.sub(r"<[^>]+>", "", str(sub.get("message") or "")).strip()
+        entries.append((code, sub.get("title") or "subsystem", msg))
+    if not entries:
+        yield Result(state=State.OK, summary="No pending subsystem notifications")
+        return
+    entries.sort(key=lambda e: e[0])
+    for code, title, msg in entries:
+        text = "%s: %s" % (title, msg) if msg else title
+        state = _STATUS_STATES.get(code, State.CRIT if code < 0 else State.OK)
+        if state is State.OK:
+            yield Result(state=state, notice="Notice: %s" % text)
+        else:
+            yield Result(state=state, summary=text)
+    if all(code >= 1 for code, _, _ in entries):
+        yield Result(state=State.OK,
+                     summary="%d subsystem notice(s), no problems"
+                     % len(entries))
+
+
 def discover_opnsense_system(section):
     if section:
         yield Service()
@@ -58,24 +109,7 @@ def check_opnsense_system(section):
 
     status = section.get("status", {})
     if isinstance(status, dict) and "_error" not in status:
-        meta = status.get("metadata", {})
-        subsystems = meta.get("subsystems", [])
-        # collect subsystem messages with severity
-        problems = []
-        for sub in subsystems:
-            if isinstance(sub, dict):
-                sev = sub.get("status", 0)
-                msg = sub.get("message", "")
-                title = sub.get("title", "")
-                if sev and sev > 2:
-                    problems.append((sev, title, msg))
-        if problems:
-            worst = max(p[0] for p in problems)
-            state = State.CRIT if worst >= 3 else State.WARN
-            txt = "; ".join("%s: %s" % (t or "subsystem", m) for _, t, m in problems)
-            yield Result(state=state, summary="Subsystem notifications: %s" % txt)
-        else:
-            yield Result(state=State.OK, summary="No pending subsystem notifications")
+        yield from _subsystem_results(status)
 
     time_info = section.get("time", {})
     if isinstance(time_info, dict) and "_error" not in time_info:
